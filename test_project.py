@@ -26,6 +26,51 @@ def test_reads_actual_sleep_csv():
     assert len(rows) == 96
 
 
+@pytest.mark.parametrize(
+    "query",
+    ["2026-03-03", "낮잠", "23:30"],
+)
+def test_search_finds_partial_matches_in_any_column(query):
+    rows = main.읽기(str(CSV_PATH))
+
+    matches = main.찾기(rows, query)
+
+    assert rows[0] in matches
+
+
+@pytest.mark.parametrize("query", ["", "   "])
+def test_search_with_empty_query_returns_no_rows(query):
+    rows = main.읽기(str(CSV_PATH))
+
+    assert main.찾기(rows, query) == []
+
+
+def test_search_summary_shows_count_and_record_fields():
+    row = _row("23:30~05:30", date="2026-03-03")
+
+    summary = main.검색결과_요약([row], SETTINGS)
+
+    assert summary == "검색 결과: 1건\n\n2026-03-03 | 낮잠 | 23:30~05:30"
+    assert main.검색결과_요약([], SETTINGS) == "검색 결과가 없습니다."
+
+
+def test_overall_summary_shows_category_stats_and_excluded_rows():
+    rows = [
+        _row("8", date="2026-01-01", category="밤잠"),
+        _row("23:00~01:00", date="2026-01-02", category="낮잠"),
+        _row("", date="2026-01-03", category="낮잠"),
+    ]
+
+    summary = main.전체_요약(rows, SETTINGS)
+
+    assert "전체 CSV 행 수: 3건" in summary
+    assert "분석 가능한 행 수: 2건" in summary
+    assert "제외한 행 수: 1건" in summary
+    assert "낮잠: 2 시간 · 1건 · 최댓값 2 시간" in summary
+    assert "밤잠: 8 시간 · 1건 · 최댓값 8 시간" in summary
+    assert "전체 평균: 5.0 시간" in summary
+
+
 def test_excludes_rows_with_blank_sleep_duration():
     rows = main.읽기(str(CSV_PATH))
 
