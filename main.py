@@ -15,14 +15,11 @@ import config
 
 def 읽기(경로):
     """CSV 파일을 읽어 사전 목록으로 돌려준다."""
-    행들 = []
     try:
         with open(경로, encoding="utf-8") as f:
-            for 행 in csv.DictReader(f):
-                행들.append(행)
+            return list(csv.DictReader(f))
     except:
         return []
-    return 행들
 
 
 def 정제(행들, 설정):
@@ -71,36 +68,25 @@ def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]
 
-    print()
-    print("[분류별 합계]")
-    합계 = {}
+    집계 = {}
     for 날짜, 분류, 값 in 남김:
-        if 분류 not in 합계:
-            합계[분류] = 0
-        합계[분류] = 합계[분류] + 값
-    for 분류 in sorted(합계, key=lambda k: -합계[k]):
-        print("  %-12s %10s %s" % (분류, format(합계[분류], ","), 단위))
+        if 분류 not in 집계:
+            집계[분류] = [0, 0, 값]
+        통계 = 집계[분류]
+        통계[0] += 값
+        통계[1] += 1
+        통계[2] = max(통계[2], 값)
 
-    print()
-    print("[분류별 건수]")
-    건수 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 건수:
-            건수[분류] = 0
-        건수[분류] = 건수[분류] + 1
-    for 분류 in sorted(건수, key=lambda k: -건수[k]):
-        print("  %-12s %10s 건" % (분류, format(건수[분류], ",")))
-
-    print()
-    print("[분류별 최댓값]")
-    최대 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 최대:
-            최대[분류] = 값
-        if 값 > 최대[분류]:
-            최대[분류] = 값
-    for 분류 in sorted(최대, key=lambda k: -최대[k]):
-        print("  %-12s %10s %s" % (분류, format(최대[분류], ","), 단위))
+    for 위치, 제목, 표시단위 in (
+        (0, "분류별 합계", 단위),
+        (1, "분류별 건수", "건"),
+        (2, "분류별 최댓값", 단위),
+    ):
+        print()
+        print("[%s]" % 제목)
+        for 분류 in sorted(집계, key=lambda k: -집계[k][위치]):
+            print("  %-12s %10s %s" % (
+                분류, format(집계[분류][위치], ","), 표시단위))
 
     print()
     if len(남김) > 0:
